@@ -138,7 +138,25 @@ private:
                             return std::nullopt;
                         }
                         pos_ += 4;
-                        if (code <= 0x7F) {
+                        if (code >= 0xD800 && code <= 0xDBFF && pos_ + 6 <= src_.size() &&
+                            src_[pos_] == '\\' && src_[pos_ + 1] == 'u') {
+                            unsigned low_surr = 0;
+                            const auto res_low = std::from_chars(src_.data() + pos_ + 2, src_.data() + pos_ + 6, low_surr, 16);
+                            if (res_low.ec == std::errc{} && res_low.ptr == src_.data() + pos_ + 6 &&
+                                low_surr >= 0xDC00 && low_surr <= 0xDFFF) {
+                                pos_ += 6;
+                                const unsigned cp = 0x10000u + (((code - 0xD800u) << 10) | (low_surr - 0xDC00u));
+                                out.push_back(static_cast<char>(0xF0 | (cp >> 18)));
+                                out.push_back(static_cast<char>(0x80 | ((cp >> 12) & 0x3F)));
+                                out.push_back(static_cast<char>(0x80 | ((cp >> 6) & 0x3F)));
+                                out.push_back(static_cast<char>(0x80 | (cp & 0x3F)));
+                                break;
+                            }
+                        }
+                        if (code >= 0xD800 && code <= 0xDFFF) {
+                            // Unpaired UTF-16 surrogate: emit UTF-8 U+FFFD replacement character.
+                            out += "\xEF\xBF\xBD";
+                        } else if (code <= 0x7F) {
                             out.push_back(static_cast<char>(code));
                         } else if (code <= 0x7FF) {
                             out.push_back(static_cast<char>(0xC0 | (code >> 6)));
