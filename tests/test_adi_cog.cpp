@@ -182,6 +182,27 @@ void test_all_8_sim_scenarios_and_json_roundtrip() {
     check(roundtrip->provenance.content_sha256 == obs.provenance.content_sha256, "provenance sha256 preserved");
 }
 
+void test_json_utf16_surrogates() {
+    std::string err;
+    const auto pair_val = adi::JsonValue::parse("\"\\uD83D\\uDC9B\"", &err);
+    check(pair_val.has_value(), "valid UTF-16 surrogate pair must parse");
+    check(pair_val->as_string() && *pair_val->as_string() == "\xF0\x9F\x92\x9B",
+          "UTF-16 surrogate pair must decode to UTF-8 U+1F49B");
+
+    const std::string dumped = pair_val->dump(false);
+    const auto rt = adi::JsonValue::parse(dumped, &err);
+    check(rt.has_value() && rt->as_string() && *rt->as_string() == "\xF0\x9F\x92\x9B",
+          "UTF-8 emoji must round-trip cleanly");
+
+    const auto high_only = adi::JsonValue::parse("\"\\uD83D\"", &err);
+    check(high_only.has_value() && high_only->as_string() && *high_only->as_string() == "\xEF\xBF\xBD",
+          "unpaired high surrogate must decode to U+FFFD");
+
+    const auto low_only = adi::JsonValue::parse("\"\\uDC9B\"", &err);
+    check(low_only.has_value() && low_only->as_string() && *low_only->as_string() == "\xEF\xBF\xBD",
+          "unpaired low surrogate must decode to U+FFFD");
+}
+
 }  // namespace
 
 int main() {
@@ -192,6 +213,7 @@ int main() {
     test_false_visual_equivalence_and_disturbance();
     test_delayed_outcome_and_verify();
     test_all_8_sim_scenarios_and_json_roundtrip();
+    test_json_utf16_surrogates();
 
     std::cout << "ALL " << g_tests_run << " CHECKS PASSED\n";
     return 0;
