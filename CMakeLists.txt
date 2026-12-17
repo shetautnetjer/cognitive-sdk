@@ -12,6 +12,7 @@ add_library(adi_cog_core STATIC
     src/json.cpp
     src/operators.cpp
     src/sim_env.cpp
+    src/math_faculties.cpp
 )
 
 target_include_directories(adi_cog_core

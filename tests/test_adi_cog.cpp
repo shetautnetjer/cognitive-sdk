@@ -1,4 +1,5 @@
 #include "adi/json.hpp"
+#include "adi/math_faculties.hpp"
 #include "adi/operators.hpp"
 #include "adi/sha256.hpp"
 #include "adi/sim_env.hpp"
@@ -203,6 +204,76 @@ void test_json_utf16_surrogates() {
           "unpaired low surrogate must decode to U+FFFD");
 }
 
+void test_bellman_reachability_solver() {
+    adi::BellmanRequest req;
+    req.num_states = 4;
+    req.goal_states = {3};
+    req.horizon = 4;
+    req.allow_predicted_edges = false;
+    req.transitions = {
+        {0, 0, 1, 1.0, "observed", true},
+        {1, 0, 2, 1.0, "observed", true},
+        {2, 0, 3, 1.0, "observed", true},
+        {0, 1, 3, 1.0, "predicted", true},   // filtered when allow_predicted_edges == false
+        {1, 1, 3, 1.0, "observed", false},   // filtered when precondition_ok == false
+    };
+
+    const auto r_obs = adi::BellmanReachabilitySolver::solve(req);
+    check(r_obs.ok, "BellmanReachabilitySolver observed solve must succeed");
+    check(std::fabs(r_obs.values[3] - 1.0) < 1e-9, "absorbing goal value must be 1");
+    check(std::fabs(r_obs.values[0] - 1.0) < 1e-9, "state 0 reaches goal in 3 steps");
+    check(r_obs.best_actions[0] == 0, "state 0 must pick observed action 0");
+    check(r_obs.observed_edges_used == 3, "3 observed edges used");
+    check(r_obs.predicted_edges_used == 0, "0 predicted edges used");
+    check(r_obs.filtered_invalid_edges == 2, "2 invalid/disallowed edges filtered");
+
+    // Allow predicted edges -> shortcut action 1 becomes available
+    req.allow_predicted_edges = true;
+    const auto r_pred = adi::BellmanReachabilitySolver::solve(req);
+    check(r_pred.ok && r_pred.predicted_edges_used == 1, "predicted edge used when allowed");
+
+    // Invalid probability sum > 1 must fail
+    adi::BellmanRequest bad_p = req;
+    bad_p.transitions = {{0, 0, 1, 0.7, "observed", true}, {0, 0, 2, 0.5, "observed", true}};
+    const auto r_bad = adi::BellmanReachabilitySolver::solve(bad_p);
+    check(!r_bad.ok && r_bad.error == "transition_probability_sum_exceeds_one", "prob sum > 1 must fail");
+}
+
+void test_iterative_corrector() {
+    // 1. SPD 2x2 CG vs GD vs learned_verified vs learned_unverified blowup
+    adi::IterativeCorrectorRequest req;
+    req.A = {{4.0, 1.0}, {1.0, 3.0}};
+    req.b = {1.0, 2.0};
+    req.max_iters = 25;
+    req.tol = 1e-8;
+    req.method = "cg";
+    const auto r_cg = adi::IterativeCorrector::solve(req);
+    check(r_cg.ok && r_cg.status == "converged", "CG must converge on 2x2 SPD");
+    check(r_cg.final_residual_norm <= 1e-7, "CG final residual <= 1e-7");
+
+    // Adversarial bad precond_M -> learned_unverified diverges, learned_verified rolls back and converges
+    req.precond_M = {{50.0, 0.0}, {0.0, 50.0}};
+    req.method = "learned_unverified";
+    const auto r_unv = adi::IterativeCorrector::solve(req);
+    check(!r_unv.ok && r_unv.status == "diverged", "learned_unverified with unstable M must diverge");
+
+    req.method = "learned_verified";
+    const auto r_ver = adi::IterativeCorrector::solve(req);
+    check(r_ver.ok && r_ver.status == "converged", "learned_verified must roll back and converge");
+    check(r_ver.rollbacks >= 1, "learned_verified must record rollbacks");
+
+    // 2. Overdetermined infeasible system: x = 1, x = -1 -> irreducible residual
+    adi::IterativeCorrectorRequest inf_req;
+    inf_req.A = {{1.0}, {1.0}};
+    inf_req.b = {1.0, -1.0};
+    inf_req.method = "cg";
+    inf_req.max_iters = 25;
+    inf_req.tol = 1e-6;
+    const auto r_inf = adi::IterativeCorrector::solve(inf_req);
+    check(r_inf.ok && r_inf.status == "infeasible_irreducible_residual",
+          "contradictory overdetermined system must report infeasible_irreducible_residual");
+}
+
 }  // namespace
 
 int main() {
@@ -214,6 +285,8 @@ int main() {
     test_delayed_outcome_and_verify();
     test_all_8_sim_scenarios_and_json_roundtrip();
     test_json_utf16_surrogates();
+    test_bellman_reachability_solver();
+    test_iterative_corrector();
 
     std::cout << "ALL " << g_tests_run << " CHECKS PASSED\n";
     return 0;

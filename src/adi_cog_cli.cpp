@@ -1,4 +1,5 @@
 #include "adi/json.hpp"
+#include "adi/math_faculties.hpp"
 #include "adi/operators.hpp"
 #include "adi/sha256.hpp"
 #include "adi/sim_env.hpp"
@@ -100,7 +101,7 @@ int handle_self_test() {
 
 int main(int argc, char** argv) {
     if (argc < 2) {
-        return emit_error("cli", "usage: adi-cog <version|self-test|observe|compare|authorize|compute|verify|sim-run>");
+        return emit_error("cli", "usage: adi-cog <version|self-test|observe|compare|authorize|compute|verify|sim-run|bellman-reach|iterative-correct>");
     }
 
     const std::string_view cmd(argv[1]);
@@ -206,6 +207,27 @@ int main(int argc, char** argv) {
         if (!req) return emit_error("verify", err);
         const auto res = adi::CognitiveOperators::verify(*req);
         return emit_envelope("verify", res.verified, res.to_json());
+    }
+
+    if (cmd == "bellman-reach") {
+        std::string err;
+        auto req = adi::BellmanRequest::from_json(*input, &err);
+        if (!req) return emit_error("bellman-reach", err);
+        const auto res = adi::BellmanReachabilitySolver::solve(*req);
+        return emit_envelope("bellman-reach", res.ok, res.to_json());
+    }
+
+    if (cmd == "iterative-correct") {
+        std::string err;
+        auto req = adi::IterativeCorrectorRequest::from_json(*input, &err);
+        if (!req) return emit_error("iterative-correct", err);
+        for (int i = 2; i + 1 < argc; ++i) {
+            if (std::string_view(argv[i]) == "--method") {
+                req->method = argv[++i];
+            }
+        }
+        const auto res = adi::IterativeCorrector::solve(*req);
+        return emit_envelope("iterative-correct", res.ok, res.to_json());
     }
 
     return emit_error(cmd, "unknown subcommand");
