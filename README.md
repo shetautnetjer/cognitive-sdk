@@ -1,0 +1,21 @@
+# Cognitive SDK (`v0.1.0` Experimental)
+
+Portable C++20 native computational operators, mathematical System 0 faculties, typed observation/verification primitives, and optional CUDA acceleration hooks.
+
+- **Zero third-party dependencies** in core (`-std=c++20 -Wall -Wextra -Werror -Wpedantic`).
+- **Targets exported:** `CognitiveSDK::core` (backward-compatible `adi_cog_core` alias) and `adi-cog` CLI (`self-test`, `sim-run`, `compute`, `bellman-reach`, `iterative-correct`).
+- **Namespaces preserved:** `adi::` (`v0.1.0` experimental compatibility contract).
+
+## Build & Install
+
+```bash
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+ninja -C build
+ctest --test-dir build --output-on-failure
+cmake --install build --prefix /tmp/cognitive-sdk-prefix
+```
+
+## CMake Options
+- `COGNITIVE_SDK_ENABLE_CUDA` (`OFF`): Reserved for profiled CUDA C++ kernels.
+- `COGNITIVE_SDK_BUILD_SIM_FIXTURES` (`ON`): Synthetic simulation fixtures for `adi-cog sim-run`.
+- `COGNITIVE_SDK_BUILD_TESTS` (`ON`): Unit & adversarial test suite (`test_adi_cog`).
