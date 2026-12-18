@@ -5,6 +5,7 @@
 #include "adi/sim_env.hpp"
 #include "adi/types.hpp"
 
+#include <algorithm>
 #include <cassert>
 #include <cmath>
 #include <iostream>
@@ -274,9 +275,92 @@ void test_iterative_corrector() {
           "contradictory overdetermined system must report infeasible_irreducible_residual");
 }
 
+
+// Verification v1.1. Test oracle only. Integer scores use the indicated
+// common denominator per fixture. No conversion through binary64 for ties.
+void test_v11_decision_reference() {
+    using I = std::int64_t;
+    enum Action { commit = 1, abstain = 2, read = 4 };
+    auto opt = [](I keep, I lookup) {
+        const I best = std::max<I>({keep, 0, lookup});
+        return (best == keep ? commit : 0) | (best == 0 ? abstain : 0)
+             | (best == lookup ? read : 0);
+    };
+    // 0A: preserve both actions at each boundary. Units of 1e-18.
+    constexpr I unit = 1000000000000000000LL;
+    auto conflict = [&](I q, I cost) {
+        return opt(unit - 2*q, (unit - q) - cost);
+    };
+    const I c = 15*(unit/100), q = unit-c;
+    check(conflict(2*c,c) == read && conflict(c/3,c) == commit, "0A interior");
+    check(conflict(c,c) == (commit|read), "0A low tie");
+    check(conflict(q,c) == (abstain|read), "0A high tie");
+    check(conflict(q,c-1) == read && conflict(q,c+1) == abstain, "0A adjacent rational costs");
+
+    // 0B/C: utility in twentieths, p is P(target=true) in twentieths.
+    auto approve = [](int p) { return 4*p-60; };
+    check(opt(approve(20),17) == commit, "0B owner decision");
+    check(approve(14)==-4 && approve(6)==-36 && opt(approve(14),17)==read, "0C AND");
+    check(opt(approve(20),17)==commit, "0C OR");
+
+    // 0D: enumerate all fair worlds, grouping by visible bits.
+    auto score = [](unsigned mask) {
+        int counts[4][2]{};
+        for (unsigned w=0; w<4; ++w) ++counts[w&mask][(w&1) != (w>>1)];
+        int hits=0;
+        for (const auto& row : counts) hits += std::max(row[0],row[1]);
+        return 5*hits - 2*int((mask&1)+(mask>>1));
+    };
+    check(score(0)==10 && score(1)==8 && score(2)==8 && score(3)==16, "0D XOR");
+    // 0E: q and cost in twentieths, sum both equally likely contexts.
+    auto value = [](int prob,int cost) { return std::max(20-2*prob,20-prob-cost); };
+    for (int cost : {2,3,5}) {
+        int pooled=2*value(5,cost), selective=value(4,cost)+value(6,cost);
+        check(pooled==(cost==2?26:cost==3?24:20) && selective-pooled==(cost==5?1:0),
+              "0E cost transfer");
+    }
+    check(opt(10,10)==(commit|read), "0E pooled tie");
+
+    // Bernoulli forecast variance in units of 1/800.
+    auto variance = [](int p) { return p*(20-p); };
+    check(2*variance(5)==150 && variance(4)+variance(6)==148, "0E Brier");
+    check(opt(8,12)==read && opt(12,14)==read && opt(12,13)==read, "0E read interior");
+    check(opt(8,9)==read && opt(12,11)==commit, "0E high cost switch");
+
+    // 0K: flip prior in fiftieths. 4*p_change = 3*pi/2.
+    struct Row { int prior, stop, cheap, expensive; };
+    for (Row row : {Row{0,100,commit,commit}, Row{50,0,read,read},
+                    Row{25,25,read,read}, Row{9,73,read,commit},
+                    Row{5,85,commit|read,commit}, Row{10,70,read,commit|read}}) {
+        int keep=100-3*row.prior;
+        check(std::max(keep,0)==row.stop && opt(keep,85)==row.cheap &&
+              opt(keep,70)==row.expensive, "0K parity and ties");
+    }
+    check((5000-9*30)-73*50==1080, "0K perfect cue gain 27/125");
+    check((100-3*9)-70==3 && 100-4*9<70, "0K naive read regret");
+    // Separate 1D_2t diagnostic. 128ths, no read.
+    int mixture=32*(16-1)/16, homogeneous=64-25;
+    check(mixture==30 && homogeneous==39 && 128-4*mixture==8 &&
+          128-4*homogeneous==-28, "1D_2t divergent retain values");
+
+    // Real SDK integration: reachability deliberately ignores utility.
+    auto reach = [](double p, double alternative) {
+        adi::BellmanRequest r;
+        r.num_states=3;
+        r.goal_states={1};
+        r.transitions={{0,1,1,p},{0,1,2,1-p},{0,2,1,alternative},{0,2,2,1-alternative}};
+        auto result=adi::BellmanReachabilitySolver::solve(r);
+        check(result.ok && result.best_actions.size()==3, "reachability result");
+        return result.best_actions.at(0);
+    };
+    check(reach(.70,0)==1 && approve(14)<0, "risk vs abstain");
+    check(reach(.95,1)==2 && approve(19)>20-6, "costly certainty");
+}
+
 }  // namespace
 
 int main() {
+    test_v11_decision_reference();
     test_monotonic_generations_and_fail_closed_budget();
     test_sha256_known_vectors();
     test_authorize_adversarial_refusals();
