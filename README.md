@@ -1,5 +1,7 @@
 # Cognitive SDK (`v0.1.0` Experimental)
 
+[Research proposal: Agent-designed harnesses and runtimes](docs/agent-designed-runtimes.md)
+
 Portable C++20 native computational operators, mathematical System 0 faculties, typed observation/verification primitives, and optional CUDA acceleration hooks.
 
 - **Zero third-party dependencies** in core (`-std=c++20 -Wall -Wextra -Werror -Wpedantic`).
