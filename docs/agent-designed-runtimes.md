@@ -35,4 +35,4 @@ Preserve the dependency-free C++20 core. Keep Python bindings, model services an
 
 Have two agents consume the same capability descriptions and produce different valid plans for one task. Replay each plan, substitute one runtime component, and check that evidence, budgets, authority decisions and outcomes remain attributable to the correct version. Include a malformed graph, a missing backend and an attempted privilege increase as negative cases.
 
-See the [companion harness proposal](https://github.com/shetautnetjer/cognitive-harness/blob/docs/agent-designed-runtimes/docs/agent-designed-runtimes.md) for the experiment and evaluation design.
+See the [companion harness proposal](https://github.com/shetautnetjer/cognitive-harness/blob/main/docs/agent-designed-runtimes.md) for the experiment and evaluation design.
