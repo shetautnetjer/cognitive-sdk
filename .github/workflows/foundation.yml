@@ -1,0 +1,43 @@
+name: Project Foundation
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  records:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Check project records and flag contract changes
+        shell: bash
+        run: |
+          for file in AGENTS.md PROJECT.md STATUS.md DECISIONS.md; do
+            if [[ ! -f "$file" || -L "$file" ]] || ! grep -q '[^[:space:]]' "$file"; then
+              echo "::error file=$file::Expected a nonempty regular record"
+              exit 1
+            fi
+          done
+          if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
+            paths=$(git diff --name-only HEAD^1 HEAD)
+            if grep -Eq '^(include/|cmake/|CMakeLists.txt$)' <<< "$paths" && ! grep -qx DECISIONS.md <<< "$paths"; then
+              echo "::warning::Check compatibility and explain why DECISIONS.md is unchanged."
+            fi
+          fi
+  native:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Build and test both suites
+        run: |
+          cmake -S . -B build
+          cmake --build build --parallel 2
+          ctest --test-dir build --output-on-failure --no-tests=error -R unit_and_adversarial
