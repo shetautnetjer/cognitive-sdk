@@ -37,3 +37,11 @@ Supply a stamp for every job in both snapshots. Bind the stamp to all local inpu
 Include adi/read_evidence.hpp. Call adi::audit_reads(crystal,current,basis) with the original trace, fresh source values (a JsonObject), and a fingerprint binding the program, configuration and environment. The trace object contains a matching string basis, boolean complete and a reads object holding the original values under their input keys. A changed value marks the claim for rechecking. Missing values, unknown coverage, malformed trace fields or a different basis require checking too. Only an authenticated complete trace for a deterministic operation can justify reuse.
 
 Call reopen() on the returned ReadAudit before using any item in different. An empty difference list can also mean insufficient evidence. After rechecking replace the trace even if the answer stayed equal. Seal observations outside the model. An omitted read incorrectly labeled complete can leave a stale claim undetected.
+
+## COG-04 · Specialist decisions
+
+Include `adi/specialist.hpp` and call `adi::assess_specialist(window)` on a closed evaluation window. Rows contain unique nonempty build IDs, binary observations and matching score arrays in [0,1]. The four link targets measure executable byte changes. The fifteen test targets measure nonzero exits. The caller owns target ordering, chronology, provenance and separation of training from evaluation.
+
+The function compares mean squared prediction error against a baseline. For tests it adds one quarter of the mean fraction of earlier passing checks on failing builds. Stable ties follow input order. Trust requires at least six builds, a failure for the test task and a loss advantage of at least 0.005. The limit is 1024 builds. Insufficient evidence sends a candidate back for training or removes its advisory role. Invalid evidence routes to baseline with status invalid. Treat that as an error.
+
+The selection step can retain v1, promote v2 or retire both. An audit judges the already chosen route and can suspend it. No route may waive a check. See [the experiment and evidence](https://github.com/shetautnetjer/LANG-01/tree/cog-04/cog04) for the exact data split, model receipts and outcome.

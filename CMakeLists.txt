@@ -19,6 +19,7 @@ add_library(adi_cog_core STATIC
     src/operators.cpp
     src/work_plan.cpp
     src/read_evidence.cpp
+    src/specialist.cpp
     src/sim_env.cpp
     src/math_faculties.cpp
 )
@@ -86,12 +87,16 @@ if(COGNITIVE_SDK_BUILD_TESTS)
     target_link_libraries(test_read_evidence PRIVATE adi_cog_core)
     target_compile_options(test_read_evidence PRIVATE -Wall -Wextra -Werror -Wpedantic)
     add_test(NAME adi_read_evidence COMMAND test_read_evidence)
+    add_executable(test_specialist tests/test_specialist.cpp)
+    target_link_libraries(test_specialist PRIVATE adi_cog_core)
+    target_compile_options(test_specialist PRIVATE -Wall -Wextra -Werror -Wpedantic)
+    add_test(NAME adi_specialist COMMAND test_specialist)
 endif()
 
 if(ADI_COG_ENABLE_SANITIZERS)
     set(_adi_cog_san_targets adi_cog_core adi-cog)
     if(TARGET test_adi_cog)
-        list(APPEND _adi_cog_san_targets test_adi_cog test_work_history test_read_evidence)
+        list(APPEND _adi_cog_san_targets test_adi_cog test_work_history test_read_evidence test_specialist)
     endif()
     foreach(tgt IN LISTS _adi_cog_san_targets)
         target_compile_options(${tgt} PRIVATE -fsanitize=address,undefined -fno-omit-frame-pointer -g)
