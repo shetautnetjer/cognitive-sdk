@@ -21,3 +21,7 @@ cmake --install build --prefix /tmp/cognitive-sdk-prefix
 - `COGNITIVE_SDK_ENABLE_CUDA` (`OFF`): Reserved for profiled CUDA C++ kernels.
 - `COGNITIVE_SDK_BUILD_SIM_FIXTURES` (`ON`): Synthetic simulation fixtures for `adi-cog sim-run`.
 - `COGNITIVE_SDK_BUILD_TESTS` (`ON`): Unit & adversarial test suite (`test_adi_cog`).
+
+## COG-01 CPU planner (experimental)
+
+Include adi/work_plan.hpp and call adi::plan_work(board). See [the work-board contract](docs/work-plan.md). This is a pure decision over a coordinator-validated snapshot. Callers must validate receipt provenance, bind the generation to the whole manifest and inputs, charge cost and invalidate stale downstream work. No job bodies execute. A decision confers no permission. The companion COG-01 harness exposes this operator via attachments.work_board. The SDK also includes the earlier SDK-EVIDENCE-01 fix for unrecognized Bellman edge kinds.

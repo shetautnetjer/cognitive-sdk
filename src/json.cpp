@@ -5,6 +5,7 @@
 #include <cmath>
 #include <cstdio>
 #include <sstream>
+#include <locale>
 
 namespace adi {
 
@@ -306,8 +307,21 @@ void dump_impl(const JsonValue& v, std::string& out, bool pretty, int indent) {
             out += "null";
         } else {
             std::ostringstream oss;
+            // Keep old snapshots stable when the legacy spelling was exact.
+            // Otherwise two different routing scores can collapse on replay.
+            oss.imbue(std::locale::classic());
             oss << d;
-            out += oss.str();
+            const std::string token = oss.str();
+            double restored = 0;
+            const auto end = token.data() + token.size();
+            const auto parsed = std::from_chars(token.data(), end, restored);
+            if (parsed.ec == std::errc{} && parsed.ptr == end && restored == d) {
+                out += token;
+            } else {
+                char buf[64];
+                const auto exact = std::to_chars(buf, buf + sizeof(buf), d, std::chars_format::general);
+                out.append(buf, exact.ptr);
+            }
         }
     } else if (const auto* s = v.as_string()) {
         escape_string(out, *s);

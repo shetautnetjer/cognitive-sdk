@@ -4,6 +4,7 @@
 #include "adi/sha256.hpp"
 #include "adi/sim_env.hpp"
 #include "adi/types.hpp"
+#include "adi/work_plan.hpp"
 
 #include <cassert>
 #include <cmath>
@@ -274,9 +275,32 @@ void test_iterative_corrector() {
           "contradictory overdetermined system must report infeasible_irreducible_residual");
 }
 
+void test_cog01() {
+    const double score = 0.500000012345678;
+    const auto wire = adi::JsonValue(score).dump();
+    const auto restored = adi::JsonValue::parse(wire);
+    check(restored && restored->as_double() == score, "verify score roundtrip without precision loss");
+    check(adi::JsonValue(0.25).dump() == "0.25", "legacy exact score format");
+    auto board = adi::JsonValue::parse(R"({
+        "goal":"release","revision":"v1","budget":1,"workers":2,
+        "jobs":[{"id":"a","cost":1,"needs":[],"score":0.5},
+                {"id":"b","cost":1,"needs":[],"score":0.500000012345678}]
+    })");
+    check(board.has_value(), "valid work board");
+    auto replay = adi::JsonValue::parse(board->dump());
+    check(replay && adi::plan_work(*replay).get("selected")->dump() == R"(["b"])",
+          "replay preserves the higher-ranked decision");
+    const auto blocked = adi::JsonValue::parse(R"({
+        "goal":"release","revision":"v1","budget":1,"workers":1,
+        "jobs":[{"id":"a","cost":1,"needs":["b"]},{"id":"b","cost":1,"needs":["a"]}]
+    })");
+    check(blocked && adi::plan_work(*blocked).get_string("status") == "invalid", "reject cycles");
+}
+
 }  // namespace
 
 int main() {
+    test_cog01();
     test_monotonic_generations_and_fail_closed_budget();
     test_sha256_known_vectors();
     test_authorize_adversarial_refusals();
@@ -287,6 +311,28 @@ int main() {
     test_json_utf16_surrogates();
     test_bellman_reachability_solver();
     test_iterative_corrector();
+    adi::BellmanRequest probe;
+    probe.num_states = 2;
+    probe.goal_states = {1};
+    probe.transitions = {{0, 0, 1, 1.0, "inferred", true}};
+    for (bool enabled : {false, true}) {
+        probe.allow_predicted_edges = enabled;
+        auto r = adi::BellmanReachabilitySolver::solve(probe);
+        check(r.ok && r.filtered_invalid_edges == 1 && r.observed_edges_used == 0 &&
+              r.values[0] == 0.0, "unknown edge must never count as observed");
+    }
+    adi::JsonObject edge;
+    edge["from"] = 0;
+    edge["to"] = 1;
+    edge["edge_kind"] = false;
+    adi::JsonObject input;
+    input["num_states"] = 2;
+    input["transitions"] = adi::JsonArray{edge};
+    check(!adi::BellmanRequest::from_json(input), "reject non-string provenance");
+    edge.erase("edge_kind");
+    input["transitions"] = adi::JsonArray{edge};
+    auto legacy = adi::BellmanRequest::from_json(input);
+    check(legacy && legacy->transitions.at(0).edge_kind == "observed", "legacy omitted kind");
 
     std::cout << "ALL " << g_tests_run << " CHECKS PASSED\n";
     return 0;

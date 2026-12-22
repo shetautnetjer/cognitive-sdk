@@ -17,6 +17,7 @@ add_library(adi_cog_core STATIC
     src/sha256.cpp
     src/json.cpp
     src/operators.cpp
+    src/work_plan.cpp
     src/sim_env.cpp
     src/math_faculties.cpp
 )
