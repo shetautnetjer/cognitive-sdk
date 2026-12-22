@@ -40,4 +40,4 @@ jobs:
         run: |
           cmake -S . -B build
           cmake --build build --parallel 2
-          ctest --test-dir build --output-on-failure --no-tests=error -R unit_and_adversarial
+          ctest --test-dir build --output-on-failure --no-tests=error
