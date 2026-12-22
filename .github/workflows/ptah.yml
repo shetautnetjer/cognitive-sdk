@@ -1,0 +1,40 @@
+name: PTAH evidence regression
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - compiler: g++
+            build: Release
+            sanitizers: "OFF"
+          - compiler: clang++
+            build: Debug
+            sanitizers: "ON"
+    env:
+      CXX: ${{ matrix.compiler }}
+      UBSAN_OPTIONS: halt_on_error=1
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Configure and build the SDK
+        run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=${{ matrix.build }} -DADI_COG_ENABLE_SANITIZERS=${{ matrix.sanitizers }}
+          cmake --build build --parallel 2
+      - name: Run adversarial and dependency tests
+        run: ctest --test-dir build --output-on-failure
+      - name: Exercise installed CLI and LANG adapter
+        run: |
+          cmake --install build --prefix "$RUNNER_TEMP/ptah"
+          python3 tests/ptah_regression.py "$RUNNER_TEMP/ptah/bin/ptah-verify"
