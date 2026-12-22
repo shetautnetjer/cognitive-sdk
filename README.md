@@ -31,3 +31,9 @@ Include adi/work_plan.hpp and call adi::plan_work(board). See [the work-board co
 Use the optional previous board described in [the history contract](docs/work-history.md). A receipt can carry forward only when the check, its direct dependencies and its whole prerequisite chain still match. A newly observed result replaces the old result at that job and reopens its descendants. Unchanged failures still block completion. The retained list can include failed jobs. Never infer a pass from membership alone.
 
 Supply a stamp for every job in both snapshots. Bind the stamp to all local inputs, code, settings and tools that affect the outcome. A missing dependency or a stale stamp can make reuse unsound. Validate the evidence, scope and complete manifest outside this pure planner. Keep original receipts immutable. Use a distinct revision for the next board. To force a fresh run omit previous and start without current receipts.
+
+## COG-03 · Reads behind a stored claim
+
+Include adi/read_evidence.hpp. Call adi::audit_reads(crystal,current,basis) with the original trace, fresh source values (a JsonObject), and a fingerprint binding the program, configuration and environment. The trace object contains a matching string basis, boolean complete and a reads object holding the original values under their input keys. A changed value marks the claim for rechecking. Missing values, unknown coverage, malformed trace fields or a different basis require checking too. Only an authenticated complete trace for a deterministic operation can justify reuse.
+
+Call reopen() on the returned ReadAudit before using any item in different. An empty difference list can also mean insufficient evidence. After rechecking replace the trace even if the answer stayed equal. Seal observations outside the model. An omitted read incorrectly labeled complete can leave a stale claim undetected.
