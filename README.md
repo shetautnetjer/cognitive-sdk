@@ -21,3 +21,9 @@ cmake --install build --prefix /tmp/cognitive-sdk-prefix
 - `COGNITIVE_SDK_ENABLE_CUDA` (`OFF`): Reserved for profiled CUDA C++ kernels.
 - `COGNITIVE_SDK_BUILD_SIM_FIXTURES` (`ON`): Synthetic simulation fixtures for `adi-cog sim-run`.
 - `COGNITIVE_SDK_BUILD_TESTS` (`ON`): Unit & adversarial test suite (`test_adi_cog`).
+
+## License
+
+The original work in this repository is available under the [MIT + NO CLAUDE License (MITNC-1.0)](LICENSE). Section 2 excludes Anthropic and the other parties defined there. Copies and derivatives must preserve the applicable notices and restrictions. See the license for the independent-user provision and full terms.
+
+Third-party materials retain their original terms. This license does not cover external works linked from this repository.
