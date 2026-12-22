@@ -25,3 +25,9 @@ cmake --install build --prefix /tmp/cognitive-sdk-prefix
 ## COG-01 CPU planner (experimental)
 
 Include adi/work_plan.hpp and call adi::plan_work(board). See [the work-board contract](docs/work-plan.md). This is a pure decision over a coordinator-validated snapshot. Callers must validate receipt provenance, bind the generation to the whole manifest and inputs, charge cost and invalidate stale downstream work. No job bodies execute. A decision confers no permission. The companion COG-01 harness exposes this operator via attachments.work_board. The SDK also includes the earlier SDK-EVIDENCE-01 fix for unrecognized Bellman edge kinds.
+
+## COG-02 · Carrying evidence across revisions
+
+Use the optional previous board described in [the history contract](docs/work-history.md). A receipt can carry forward only when the check, its direct dependencies and its whole prerequisite chain still match. A newly observed result replaces the old result at that job and reopens its descendants. Unchanged failures still block completion. The retained list can include failed jobs. Never infer a pass from membership alone.
+
+Supply a stamp for every job in both snapshots. Bind the stamp to all local inputs, code, settings and tools that affect the outcome. A missing dependency or a stale stamp can make reuse unsound. Validate the evidence, scope and complete manifest outside this pure planner. Keep original receipts immutable. Use a distinct revision for the next board. To force a fresh run omit previous and start without current receipts.
