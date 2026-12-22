@@ -2,6 +2,8 @@
 
 [Research proposal: Agent-designed harnesses and runtimes](docs/agent-designed-runtimes.md)
 
+[PTAH-01 typed evidence and LANG replay](docs/ptah.md)
+
 Portable C++20 native computational operators, mathematical System 0 faculties, typed observation/verification primitives, and optional CUDA acceleration hooks.
 
 - **Zero third-party dependencies** in core (`-std=c++20 -Wall -Wextra -Werror -Wpedantic`).
