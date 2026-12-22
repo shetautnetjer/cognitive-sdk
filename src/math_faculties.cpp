@@ -145,6 +145,10 @@ std::optional<BellmanRequest> BellmanRequest::from_json(const JsonValue& val, st
             }
             bt.action = static_cast<int>(t.get_int("action", 0));
             bt.prob = t.get_double("prob", 1.0);
+            if (const auto* kind = t.get("edge_kind"); kind && !kind->is_string()) {
+                if (err) *err = "edge_kind must be a string";
+                return std::nullopt;
+            }
             bt.edge_kind = t.get_string("edge_kind", "observed");
             bt.precondition_ok = t.get_bool("precondition_ok", true);
             req.transitions.push_back(std::move(bt));
@@ -205,7 +209,7 @@ BellmanResult BellmanReachabilitySolver::solve(const BellmanRequest& req) {
             ++res.filtered_invalid_edges;
             continue;
         }
-        if (!req.allow_predicted_edges && t.edge_kind == "predicted") {
+        if (t.edge_kind != "observed" && !(req.allow_predicted_edges && t.edge_kind == "predicted")) {
             ++res.filtered_invalid_edges;
             continue;
         }
