@@ -38,6 +38,7 @@ jobs:
         run: |
           cmake --install build --prefix "$RUNNER_TEMP/ptah"
           python3 tests/ptah_regression.py "$RUNNER_TEMP/ptah/bin/ptah-verify"
+          python3 -B tests/ptah_frontend_regression.py "$RUNNER_TEMP/ptah/bin/ptah"
 
   ptah-clean-merge:
     name: ptah-clean-merge

@@ -59,8 +59,14 @@ add_executable(ptah-verify src/ptah_cli.cpp)
 target_link_libraries(ptah-verify PRIVATE adi_cog_core)
 target_compile_options(ptah-verify PRIVATE -Wall -Wextra -Werror -Wpedantic)
 
+add_executable(ptah src/ptah_language_cli.cpp)
+target_link_libraries(ptah PRIVATE adi_cog_core)
+target_compile_options(ptah PRIVATE -Wall -Wextra -Werror -Wpedantic)
+
 if(COGNITIVE_SDK_BUILD_TESTS)
     enable_testing()
+    find_package(Python3 REQUIRED COMPONENTS Interpreter)
+    add_test(NAME ptah_frontend_regression COMMAND ${Python3_EXECUTABLE} -B ${CMAKE_CURRENT_SOURCE_DIR}/tests/ptah_frontend_regression.py $<TARGET_FILE:ptah>)
 
     add_executable(test_adi_cog
         tests/test_adi_cog.cpp
@@ -89,7 +95,7 @@ if(COGNITIVE_SDK_BUILD_TESTS)
 endif()
 
 if(ADI_COG_ENABLE_SANITIZERS)
-    set(_adi_cog_san_targets adi_cog_core adi-cog ptah-verify)
+    set(_adi_cog_san_targets adi_cog_core adi-cog ptah-verify ptah)
     if(TARGET test_adi_cog)
         list(APPEND _adi_cog_san_targets test_adi_cog test_ptah)
     endif()
@@ -99,7 +105,7 @@ if(ADI_COG_ENABLE_SANITIZERS)
     endforeach()
 endif()
 
-install(TARGETS adi_cog_core adi-cog ptah-verify
+install(TARGETS adi_cog_core adi-cog ptah-verify ptah
     EXPORT CognitiveSDKTargets
     ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}
     LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}

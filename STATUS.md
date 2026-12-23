@@ -16,3 +16,6 @@ Integrated PTAH-01 599f07c with pilot 2deae77. Local CMake and CTest passed 3/3 
 
 ## TINY-AYA-10 integration
 Aya combined b38c149 with 38b67f5 for native CI. Verify all three CTest targets and both Ptah compiler jobs in the linked pull request before acceptance. The SDK remains a scalar evidence checker. No model weights or private traces are included.
+
+## PTAH-04 frontend proposal
+Aya prepared an isolated review branch based on 911d597a, adding the bounded Ptah frontend candidate and regression suite. Candidate not accepted or deployed. See docs/ptah-language.md and branch CI receipts. Test-only Python 3 dependency; existing verifier and host runtime unchanged. Owner reviews code and CI before any protected-main integration.

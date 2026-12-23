@@ -44,7 +44,7 @@ jobs:
           python3 - <<'PY'
           import xml.etree.ElementTree as ET
 
-          required = {'ptah_typed_evidence', 'adi_cog_unit_and_adversarial', 'adi_cog_cli_self_test'}
+          required = {'ptah_typed_evidence', 'adi_cog_unit_and_adversarial', 'adi_cog_cli_self_test', 'ptah_frontend_regression'}
           results = ET.parse("build/results.xml")
           passed = {case.get("name") for case in results.iter("testcase")
                     if case.get("status") == "run" and case.find("skipped") is None}
