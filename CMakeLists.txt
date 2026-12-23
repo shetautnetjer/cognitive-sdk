@@ -67,6 +67,7 @@ if(COGNITIVE_SDK_BUILD_TESTS)
     enable_testing()
     find_package(Python3 REQUIRED COMPONENTS Interpreter)
     add_test(NAME ptah_frontend_regression COMMAND ${Python3_EXECUTABLE} -B ${CMAKE_CURRENT_SOURCE_DIR}/tests/ptah_frontend_regression.py $<TARGET_FILE:ptah>)
+    add_test(NAME ptah_contract_regression COMMAND ${Python3_EXECUTABLE} -B ${CMAKE_CURRENT_SOURCE_DIR}/tests/ptah_contract_regression.py $<TARGET_FILE:ptah>)
 
     add_executable(test_adi_cog
         tests/test_adi_cog.cpp

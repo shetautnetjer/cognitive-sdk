@@ -19,3 +19,6 @@ Aya combined b38c149 with 38b67f5 for native CI. Verify all three CTest targets 
 
 ## PTAH-04 frontend proposal
 Aya prepared an isolated review branch based on 911d597a, adding the bounded Ptah frontend candidate and regression suite. Candidate not accepted or deployed. See docs/ptah-language.md and branch CI receipts. Test-only Python 3 dependency; existing verifier and host runtime unchanged. Owner reviews code and CI before any protected-main integration.
+
+## PTAH-06 host-bound output candidate
+Aya extends the draft PTAH-04 branch with externally supplied contracts, bounded expected derivations, explicit scoped blocker diagnostics and atomic release of contracted values. No implicit permission, source authentication, live memory or runtime changes. New adversarial suite required in the same CPU CI; independent review and current-head owner acceptance remain pending.

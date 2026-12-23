@@ -15,3 +15,6 @@ Use `edge` for integration and development; run the existing CI jobs and clean-m
 
 ## PTAH-04 · candidate only
 Propose a bounded line-oriented typed evidence frontend with native CPU reference, checked arithmetic, implicit observation dependencies, explicit prior assertion dependencies, read-only verified yields, and separate caller-supplied snapshots. A fixture may pass despite untrusted head ownership; no effects or authority are admitted. Python 3 is required only to run the frontend regression tests when SDK tests are enabled, as already used by CI. Keep prior CLI and C++ API unchanged. Verify exact branch build and independent review before acceptance.
+
+## PTAH-06 host contract proposal (not accepted)
+Separate caller-selected output obligations from program claim names. Require exact scope and typed predicates, independently computed bounded derivation, snapshot and contract identity binding, and all-or-none release of contracted yields. Diagnostics are evidence, not authority. Keep uncontracted mode explicitly experimental. Reject blanket C++ memory-safety or kernel-integrity claims; actual sandbox, compiler checks and external verification remain separate. No permissions or production services changed.
