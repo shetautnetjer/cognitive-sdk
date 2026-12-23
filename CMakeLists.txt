@@ -17,6 +17,7 @@ add_library(adi_cog_core STATIC
     src/sha256.cpp
     src/json.cpp
     src/operators.cpp
+    src/ptah.cpp
     src/sim_env.cpp
     src/math_faculties.cpp
 )
@@ -54,6 +55,10 @@ target_compile_options(adi-cog
         -Wpedantic
 )
 
+add_executable(ptah-verify src/ptah_cli.cpp)
+target_link_libraries(ptah-verify PRIVATE adi_cog_core)
+target_compile_options(ptah-verify PRIVATE -Wall -Wextra -Werror -Wpedantic)
+
 if(COGNITIVE_SDK_BUILD_TESTS)
     enable_testing()
 
@@ -74,14 +79,19 @@ if(COGNITIVE_SDK_BUILD_TESTS)
             -Wpedantic
     )
 
+    add_executable(test_ptah tests/test_ptah.cpp)
+    target_link_libraries(test_ptah PRIVATE adi_cog_core)
+    target_compile_options(test_ptah PRIVATE -Wall -Wextra -Werror -Wpedantic)
+    add_test(NAME ptah_typed_evidence COMMAND test_ptah)
+
     add_test(NAME adi_cog_unit_and_adversarial COMMAND test_adi_cog)
     add_test(NAME adi_cog_cli_self_test COMMAND adi-cog self-test)
 endif()
 
 if(ADI_COG_ENABLE_SANITIZERS)
-    set(_adi_cog_san_targets adi_cog_core adi-cog)
+    set(_adi_cog_san_targets adi_cog_core adi-cog ptah-verify)
     if(TARGET test_adi_cog)
-        list(APPEND _adi_cog_san_targets test_adi_cog)
+        list(APPEND _adi_cog_san_targets test_adi_cog test_ptah)
     endif()
     foreach(tgt IN LISTS _adi_cog_san_targets)
         target_compile_options(${tgt} PRIVATE -fsanitize=address,undefined -fno-omit-frame-pointer -g)
@@ -89,7 +99,7 @@ if(ADI_COG_ENABLE_SANITIZERS)
     endforeach()
 endif()
 
-install(TARGETS adi_cog_core adi-cog
+install(TARGETS adi_cog_core adi-cog ptah-verify
     EXPORT CognitiveSDKTargets
     ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}
     LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
