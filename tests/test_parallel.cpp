@@ -7,6 +7,18 @@
 #include <string>
 #include <vector>
 using namespace adi;
+struct Guard { std::atomic<int>& active; explicit Guard(std::atomic<int>& a):active(a){++active;} ~Guard(){--active;} };
+struct AssignmentResult{
+    int value{};
+    AssignmentResult()=default;
+    explicit AssignmentResult(int v):value(v){}
+    AssignmentResult(const AssignmentResult&)=default;
+    AssignmentResult(AssignmentResult&&)=default;
+    AssignmentResult& operator=(AssignmentResult&& other){
+        if(other.value==77)throw std::runtime_error("assignment fixture");
+        value=other.value;return *this;
+    }
+};
 void require(bool b,const char* what){if(!b)throw std::runtime_error(what);}
 int main(){
     using adi::parallel::Backend;
@@ -22,8 +34,14 @@ int main(){
             require(all==xs&&entries==int(xs.size()),"exactly once");
         }
         bool failed=false;
-        try{(void)parallel::ordered_map<int>(xs,[](int x){if(x==77)throw std::runtime_error("fixture");return x;},8,backend);}
-        catch(const std::runtime_error&){failed=true;}require(failed,"worker exception");
+        std::atomic<int> active{0};std::vector<int> sentinel{314};
+        try{sentinel=parallel::ordered_map<int>(xs,[&](int x){Guard g(active);if(x==77)throw std::runtime_error("fixture");return x;},8,backend);}
+        catch(const std::runtime_error&){failed=true;}
+        require(failed&&active==0&&sentinel==std::vector<int>{314},"worker exception joins and no partial destination");
+        failed=false;std::vector<AssignmentResult> target(1);target[0].value=314;
+        try{target=parallel::ordered_map<int>(xs,[](int x){return AssignmentResult(x);},8,backend);}
+        catch(const std::runtime_error&){failed=true;}
+        require(failed&&target.size()==1&&target[0].value==314,"result assignment exception no partial destination");
     }
     auto empty=parallel::ordered_map<int>({},[](int x){return x;},32,Backend::threads);require(empty.empty(),"empty batch");
     auto single=parallel::ordered_map<int>(std::span<const int>(xs).first(1),[](int x){return x+8;},32,Backend::threads);require(single==std::vector<int>{8},"small batch");
