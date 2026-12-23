@@ -33,8 +33,30 @@ jobs:
           cmake -S . -B build -DCMAKE_BUILD_TYPE=${{ matrix.build }} -DADI_COG_ENABLE_SANITIZERS=${{ matrix.sanitizers }}
           cmake --build build --parallel 2
       - name: Run adversarial and dependency tests
-        run: ctest --test-dir build --output-on-failure
+        run: ctest --test-dir build --output-on-failure --no-tests=error
       - name: Exercise installed CLI and LANG adapter
         run: |
           cmake --install build --prefix "$RUNNER_TEMP/ptah"
           python3 tests/ptah_regression.py "$RUNNER_TEMP/ptah/bin/ptah-verify"
+
+  ptah-clean-merge:
+    name: ptah-clean-merge
+    if: ${{ always() }}
+    needs: [verify]
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Require actual success from every prerequisite
+        shell: bash
+        env:
+          VERIFY_RESULT: ${{ needs.verify.result }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+          PR_BASE: ${{ github.event.pull_request.base.sha || '' }}
+        run: |
+          set -- "$VERIFY_RESULT"
+          set -euo pipefail
+          for result in "$@"; do
+            [[ "$result" == success ]] || { printf '::error::Required check ended as %s\n' "${result:-missing}"; exit 1; }
+          done
+          [[ $# -gt 0 ]] || exit 1
+          printf 'All required jobs succeeded. Tested revision %s; PR head %s; PR base %s\n' "$GITHUB_SHA" "$PR_HEAD" "$PR_BASE"
