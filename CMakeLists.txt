@@ -12,6 +12,14 @@ option(COGNITIVE_SDK_BUILD_TESTS "Build unit tests" ON)
 
 include(GNUInstallDirs)
 include(CMakePackageConfigHelpers)
+find_package(Threads REQUIRED)
+
+add_library(adi_cog_parallel INTERFACE)
+add_library(CognitiveSDK::parallel ALIAS adi_cog_parallel)
+set_target_properties(adi_cog_parallel PROPERTIES EXPORT_NAME parallel)
+target_include_directories(adi_cog_parallel INTERFACE $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include> $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>)
+target_link_libraries(adi_cog_parallel INTERFACE Threads::Threads)
+target_compile_features(adi_cog_parallel INTERFACE cxx_std_20)
 
 add_library(adi_cog_core STATIC
     src/sha256.cpp
@@ -83,6 +91,17 @@ if(COGNITIVE_SDK_BUILD_TESTS)
     target_link_libraries(test_ptah PRIVATE adi_cog_core)
     target_compile_options(test_ptah PRIVATE -Wall -Wextra -Werror -Wpedantic)
     add_test(NAME ptah_typed_evidence COMMAND test_ptah)
+    add_executable(test_parallel tests/test_parallel.cpp)
+    target_link_libraries(test_parallel PRIVATE adi_cog_core adi_cog_parallel)
+    target_compile_options(test_parallel PRIVATE -Wall -Wextra -Werror -Wpedantic)
+    add_test(NAME ptah_parallel_ordered_batch COMMAND test_parallel)
+    find_package(OpenMP QUIET)
+    if(OpenMP_CXX_FOUND)
+        add_executable(test_parallel_openmp tests/test_parallel.cpp)
+        target_link_libraries(test_parallel_openmp PRIVATE adi_cog_core adi_cog_parallel OpenMP::OpenMP_CXX)
+        target_compile_options(test_parallel_openmp PRIVATE -Wall -Wextra -Werror -Wpedantic)
+        add_test(NAME ptah_parallel_openmp_batch COMMAND test_parallel_openmp)
+    endif()
 
     add_test(NAME adi_cog_unit_and_adversarial COMMAND test_adi_cog)
     add_test(NAME adi_cog_cli_self_test COMMAND adi-cog self-test)
@@ -91,7 +110,10 @@ endif()
 if(ADI_COG_ENABLE_SANITIZERS)
     set(_adi_cog_san_targets adi_cog_core adi-cog ptah-verify)
     if(TARGET test_adi_cog)
-        list(APPEND _adi_cog_san_targets test_adi_cog test_ptah)
+        list(APPEND _adi_cog_san_targets test_adi_cog test_ptah test_parallel)
+        if(TARGET test_parallel_openmp)
+            list(APPEND _adi_cog_san_targets test_parallel_openmp)
+        endif()
     endif()
     foreach(tgt IN LISTS _adi_cog_san_targets)
         target_compile_options(${tgt} PRIVATE -fsanitize=address,undefined -fno-omit-frame-pointer -g)
@@ -99,7 +121,7 @@ if(ADI_COG_ENABLE_SANITIZERS)
     endforeach()
 endif()
 
-install(TARGETS adi_cog_core adi-cog ptah-verify
+install(TARGETS adi_cog_core adi_cog_parallel adi-cog ptah-verify
     EXPORT CognitiveSDKTargets
     ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}
     LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
