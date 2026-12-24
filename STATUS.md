@@ -26,3 +26,6 @@ See the README for the new protocol and limits. No release or deployment.
 PTAH-25 local candidate for Khamani, owned by Aya. Test the export boundary using CTest and the installed watch bridge before integration. No deployment.
 
 Clean Release archive passed all four CTest targets including self-test and adversarial suites, wire regressions and separate installed watch and rollback controls with the PTAH-25 candidate. Reproduce using CMake build, CTest, install, then tests/ptah_bridge.py with both binaries. Keep private observations external.
+
+## VERIFY-DISPATCH-02 · review candidate
+Optional separate typed native worker and persistent Z3 host, with exact versioned cache disabled by default. Native core and ABI unchanged. Local Release CTest 4/4 including unit/adversarial and CLI self-test, plus three real-Z3 optional test groups (Z3 5.5) passed. Exact hosted review and owner acceptance outstanding. No production authorization, model weights, private registry or research traces included.
