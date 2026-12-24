@@ -19,3 +19,6 @@ executable. Use separate install prefixes for Ptah and CognitiveSDK. No
 changes to existing SDK headers, library ABI or legacy executable names.
 
 PTAH-25 adds an opt-in exporter and header-only syntax predicate. No legacy CLI or ABI changes. Verify the separately installed Ptah binary using tests/ptah_bridge.py.
+
+## VERIFY-DISPATCH-02 · proposed
+Prefer a bounded reset-per-query persistent solver process. Optional LRU reuse requires matching registry, formula, source/scope, epoch, request and backend pins and fresh native agreement. Unknown, timeout, inconsistent assumptions, drift and disagreement defer. No solver or model can authorize effects. Preserve the dependency-free C++ core; revert the optional tools independently if their host contract changes.
