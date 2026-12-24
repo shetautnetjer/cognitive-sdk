@@ -36,3 +36,6 @@ verified text observations through a separately installed executable.
 ### PTAH-25 candidate
 
 Use `adi-cog-checkpoint CURRENT REGISTRY --watch` with the usual ID, epoch, expected and observed columns. Both values must be file:absent, env:absent or a file: or env: prefix followed by v and a lowercase 64-digit hex digest. Use `adi/watch.hpp` to validate payload syntax. Unknown states withhold the entire export. Pin the host capture plan, supply independent evidence and avoid sensitive values. Verify through the separate Ptah watch guard.
+
+[PTAH-33 receipt mirror](docs/receipt-delta.md) stages ordered receipt
+changes against independently supplied scope, epoch and full-state pins.
