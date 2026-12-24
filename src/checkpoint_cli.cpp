@@ -1,5 +1,6 @@
 // Deliberately linked only to CognitiveSDK::core. The host pins both binaries.
 #include "adi/ptah.hpp"
+#include "adi/watch.hpp"
 #include <charconv>
 #include <iostream>
 #include <regex>
@@ -17,7 +18,7 @@ uint64_t epoch(const std::string& s) {
     return value;
 }
 
-int export_records(const std::string& current,const std::string& registry) {
+int export_records(const std::string& current,const std::string& registry, bool watch) {
     const auto revision=epoch(current);
     if(!std::regex_match(registry,std::regex("[0-9a-f]{64}")))
         throw std::invalid_argument("bad registry");
@@ -38,6 +39,8 @@ int export_records(const std::string& current,const std::string& registry) {
            id.starts_with("__") || !std::regex_match(id,symbol) ||
            !std::regex_match(expected,text) || !std::regex_match(actual,text))
             throw std::invalid_argument("bad checkpoint record");
+        if(watch && (!valid_watch_state(expected) || !valid_watch_state(actual)))
+            throw std::invalid_argument("invalid dependency state");
         (void)epoch(seen);
         Key k{id,"read","host"};
         if(!heads.emplace(k,Head{revision}).second)
@@ -77,8 +80,9 @@ int export_records(const std::string& current,const std::string& registry) {
 }
 int main(int argc,char** argv) {
     try {
-        if(argc!=3) throw std::invalid_argument("usage: adi-cog-checkpoint CURRENT REGISTRY < evidence");
-        return export_records(argv[1],argv[2]);
+        const bool watch = argc==4 && std::string_view(argv[3])=="--watch";
+        if(argc!=3 && !watch) throw std::invalid_argument("usage: adi-cog-checkpoint CURRENT REGISTRY [--watch] < evidence");
+        return export_records(argv[1],argv[2],watch);
     } catch(const std::exception& e) {
         std::cerr<<e.what()<<"\n";
         return 1;

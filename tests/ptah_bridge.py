@@ -43,3 +43,14 @@ with tempfile.TemporaryDirectory() as d:
     check("retain",swap,3,"same",2)
     call([sdk,"3",a],2,"hold 3 yes yes\noutput 3 blue red\n")
     print("Installed SDK and Ptah bridge controls passed")
+    def watched(name, epoch, state):
+        out = root/name
+        rows = f"cfg {epoch} {state} {state}\nflag {epoch} env:v{b} env:v{b}\n"
+        out.write_text(call([sdk,str(epoch),a,"--watch"],stdin=rows))
+        return out
+    base = watched("absent",1,"file:absent")
+    check("watch",watched("same",2,"file:absent"),2,"same",0)
+    check("watch",watched("created",2,"file:v"+a),2,"same",2)
+    check("watch",watched("stale",2,"file:absent"),3,"same",2)
+    check("rollback",watched("restored",3,"file:absent"),3,"2",0)
+    print("Installed watch and restore controls passed")

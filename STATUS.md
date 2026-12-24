@@ -22,3 +22,7 @@ Owner Aya for Khamani. Separate installed programs passed the bridge tests,
 including a swapped-output control. Native tests passed in the initial GCC
 build. Recheck from a clean archive with CTest and the installed bridge.
 See the README for the new protocol and limits. No release or deployment.
+
+PTAH-25 local candidate for Khamani, owned by Aya. Test the export boundary using CTest and the installed watch bridge before integration. No deployment.
+
+Clean Release archive passed all four CTest targets including self-test and adversarial suites, wire regressions and separate installed watch and rollback controls with the PTAH-25 candidate. Reproduce using CMake build, CTest, install, then tests/ptah_bridge.py with both binaries. Keep private observations external.
