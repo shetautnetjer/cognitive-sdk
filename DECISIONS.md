@@ -17,3 +17,5 @@ Use `edge` for integration and development; run the existing CI jobs and clean-m
 Export verified text in checkpoint format 1 from an isolated CognitiveSDK
 executable. Use separate install prefixes for Ptah and CognitiveSDK. No
 changes to existing SDK headers, library ABI or legacy executable names.
+
+PTAH-25 adds an opt-in exporter and header-only syntax predicate. No legacy CLI or ABI changes. Verify the separately installed Ptah binary using tests/ptah_bridge.py.
