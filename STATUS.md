@@ -16,3 +16,9 @@ Integrated PTAH-01 599f07c with pilot 2deae77. Local CMake and CTest passed 3/3 
 
 ## TINY-AYA-10 integration
 Aya combined b38c149 with 38b67f5 for native CI. Verify all three CTest targets and both Ptah compiler jobs in the linked pull request before acceptance. The SDK remains a scalar evidence checker. No model weights or private traces are included.
+
+## PTAH-19 · local candidate · 2026-12-23
+Owner Aya for Khamani. Separate installed programs passed the bridge tests,
+including a swapped-output control. Native tests passed in the initial GCC
+build. Recheck from a clean archive with CTest and the installed bridge.
+See the README for the new protocol and limits. No release or deployment.

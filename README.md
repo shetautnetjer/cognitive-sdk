@@ -29,3 +29,6 @@ cmake --install build --prefix /tmp/cognitive-sdk-prefix
 The original work in this repository is available under the [MIT + NO CLAUDE License (MITNC-1.0)](LICENSE). Section 2 excludes Anthropic and the other parties defined there. Copies and derivatives must preserve the applicable notices and restrictions. See the license for the independent-user provision and full terms.
 
 Third-party materials retain their original terms. This license does not cover external works linked from this repository.
+
+[Standalone Ptah checkpoint bridge](docs/checkpoint-bridge.md) exports
+verified text observations through a separately installed executable.

@@ -59,6 +59,10 @@ add_executable(ptah-verify src/ptah_cli.cpp)
 target_link_libraries(ptah-verify PRIVATE adi_cog_core)
 target_compile_options(ptah-verify PRIVATE -Wall -Wextra -Werror -Wpedantic)
 
+add_executable(adi-cog-checkpoint src/checkpoint_cli.cpp)
+target_link_libraries(adi-cog-checkpoint PRIVATE CognitiveSDK::core)
+target_compile_options(adi-cog-checkpoint PRIVATE -Wall -Wextra -Werror -Wpedantic)
+
 if(COGNITIVE_SDK_BUILD_TESTS)
     enable_testing()
 
@@ -83,13 +87,14 @@ if(COGNITIVE_SDK_BUILD_TESTS)
     target_link_libraries(test_ptah PRIVATE adi_cog_core)
     target_compile_options(test_ptah PRIVATE -Wall -Wextra -Werror -Wpedantic)
     add_test(NAME ptah_typed_evidence COMMAND test_ptah)
+    add_test(NAME cognitive_checkpoint_export COMMAND ${CMAKE_COMMAND} -Dbinary=$<TARGET_FILE:adi-cog-checkpoint> -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/checkpoint.cmake)
 
     add_test(NAME adi_cog_unit_and_adversarial COMMAND test_adi_cog)
     add_test(NAME adi_cog_cli_self_test COMMAND adi-cog self-test)
 endif()
 
 if(ADI_COG_ENABLE_SANITIZERS)
-    set(_adi_cog_san_targets adi_cog_core adi-cog ptah-verify)
+    set(_adi_cog_san_targets adi_cog_core adi-cog ptah-verify adi-cog-checkpoint)
     if(TARGET test_adi_cog)
         list(APPEND _adi_cog_san_targets test_adi_cog test_ptah)
     endif()
@@ -99,7 +104,7 @@ if(ADI_COG_ENABLE_SANITIZERS)
     endforeach()
 endif()
 
-install(TARGETS adi_cog_core adi-cog ptah-verify
+install(TARGETS adi_cog_core adi-cog ptah-verify adi-cog-checkpoint
     EXPORT CognitiveSDKTargets
     ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}
     LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
