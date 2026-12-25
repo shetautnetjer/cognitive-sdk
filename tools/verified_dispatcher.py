@@ -8,7 +8,15 @@ import hashlib, json, pathlib, re, sqlite3, subprocess, time, os, select
 from collections import OrderedDict
 from contextlib import closing
 MAX_I64=2**63-1
-IDS={"M002","M030","M031"}
+# Exact catalog strings for the three version-1 algorithms below and the
+# native worker. Formula text is data, never dynamically evaluated. Altering
+# a formula or its version requires implementation and independent review.
+SUPPORTED_FORMULAS={
+    ("M002",1):"spent + proposed <= limit",
+    ("M030",1):"SAT(A) AND UNSAT(A AND NOT C)",
+    ("M031",1):"commit permitted iff token.owner=current_owner AND token.epoch=current_epoch AND not cancelled",
+}
+IDS={eq for eq,_ in SUPPORTED_FORMULAS}
 UNITS={"tokens","cents","ms","bytes","steps"}
 OWNER=re.compile(r"[A-Za-z0-9_.:-]{1,64}\Z")
 VAR=re.compile(r"[a-z][a-z0-9_]{0,15}\Z")
@@ -117,9 +125,14 @@ def read_row(path,expected,eq,version):
     if sha(raw)!=expected:raise Problem("registry_digest_mismatch")
     with closing(sqlite3.connect(":memory:")) as db:
         db.deserialize(raw);db.execute("PRAGMA trusted_schema=OFF");db.execute("PRAGMA query_only=ON")
-        row=db.execute("SELECT formula,source_id FROM current_equations WHERE equation_id=? AND version=?",(eq,version)).fetchone()
-    if row is None or len(row)!=2 or not all(type(v) is str for v in row):raise Problem("registry_version_not_current")
-    return row
+        rows=db.execute("SELECT equation_id,version,formula,source_id FROM current_equations WHERE equation_id COLLATE BINARY=? LIMIT 2",(eq,)).fetchall()
+    if len(rows)>1:raise Problem("registry_ambiguous_equation")
+    if not rows:raise Problem("registry_version_not_current")
+    registered_id,registered,formula,source_id=rows[0]
+    if type(registered_id) is not str or registered_id!=eq:raise Problem("registry_version_not_current")
+    if type(registered) is not int or registered!=version or type(formula) is not str or type(source_id) is not str:
+        raise Problem("registry_version_not_current")
+    return formula,source_id
 
 class _PersistentSolver:
     """Private worker: the only caller is the typed dispatcher below."""
@@ -203,6 +216,9 @@ class VerifiedDispatcher:
             r.update(request_sha=sha(jd(req)),source_epoch=source_epoch,source_sha=source_sha,scope_sha=scope_sha,equation_id=eq,version=ver)
             formula,source_id=read_row(self.catalog,self.registry_sha,eq,ver)
             r.update(formula_sha=sha(formula.encode()),source_id=source_id)
+            expected=SUPPORTED_FORMULAS.get((eq,ver))
+            if expected is None:raise Problem("equation_version_not_implemented")
+            if formula!=expected:raise Problem("registry_formula_mismatch")
             if any(file_identity(p)!=identity for p,identity in self.identities.items()):
                 self.close();raise Problem("backend_identity_changed")
             key=sha(jd({k:r[k] for k in ("registry_sha","dispatcher_sha","native_sha","solver_sha","request_sha","source_epoch","source_sha","scope_sha","equation_id","version","formula_sha","source_id")}))
