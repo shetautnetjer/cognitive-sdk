@@ -29,3 +29,26 @@ Clean Release archive passed all four CTest targets including self-test and adve
 
 ## VERIFY-DISPATCH-02 · review candidate
 Optional separate typed native worker and persistent Z3 host, with exact versioned cache disabled by default. Native core and ABI unchanged. Local Release CTest 4/4 including unit/adversarial and CLI self-test, plus three real-Z3 optional test groups (Z3 5.5) passed. Exact hosted review and owner acceptance outstanding. No production authorization, model weights, private registry or research traces included.
+
+## LANG-21 / PTAH-33 · 2026-12-24 · review candidate
+
+Aya owns implementation for project owner review. From edge 8061f35,
+the opt-in receipt mirror passed a fresh Release build and all five CTest
+targets including adversarial and CLI self-test coverage. Running
+tests/test_receipt_delta.cpp against the installed headers and static
+library also passed. See [wire and limitations](docs/receipt-delta.md).
+Recheck the PR commit in hosted CI and test with a separately built Ptah
+producer and harness before integration. No production rollout.
+
+
+## SDK-FORMULA-BINDING-01 · local integration candidate
+
+Separate candidate atop SDK #12 795cd056. Real Z3 4.13.3 and exact native worker reject five previous false-positive registry variants before either backend/cache. The actual anchored v1 catalog reproduced three supported positives cold and warm. Release and Clang sanitizer native CTest 5/5, installed SDK delta test passed. No public commit or action authority.
+
+Independent follow-up confirmed SQLite NOCASE and RTRIM could select a
+different identifier for M002. Exact binary equality and returned-ID
+validation now reject both before native, solver or cache use; added M030
+and M031 wrong-formula tests. Six real-Z3 groups and both consumer adapters
+passed. Added exact 100,000-receipt boundary and rollback tests; fresh
+hosted CI and independent review required. Allocation exhaustion in the
+existing noexcept SHA formatter is not recoverable by this candidate.

@@ -22,3 +22,17 @@ PTAH-25 adds an opt-in exporter and header-only syntax predicate. No legacy CLI 
 
 ## VERIFY-DISPATCH-02 · proposed
 Prefer a bounded reset-per-query persistent solver process. Optional LRU reuse requires matching registry, formula, source/scope, epoch, request and backend pins and fresh native agreement. Unknown, timeout, inconsistent assumptions, drift and disagreement defer. No solver or model can authorize effects. Preserve the dependency-free C++ core; revert the optional tools independently if their host contract changes.
+
+## LANG-21 / PTAH-33 · proposed
+
+Add a header-only receipt mirror linked to the existing SHA-256 provider.
+No changes to existing exported types, CLI behavior, or core library ABI.
+Require independent host pins and a complete digest recomputation before
+replacing the active map. Keep Ptah separate from this consumer. The
+smaller wire format does not imply sublinear host verification. Revert
+the optional header, test and associated CI requirement together.
+
+
+## SDK-FORMULA-BINDING-01 · local integration candidate
+
+Bind the three known version-1 registry formulas to implemented algorithms, require a unique current row for the ID, and reject unsupported versions/changed text before evaluating or caching. Keep original registry digest, request/receipt format and native core ABI. A new semantic version requires both algorithm review and registry update.
