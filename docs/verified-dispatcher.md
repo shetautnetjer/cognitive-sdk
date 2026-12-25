@@ -5,6 +5,19 @@ The host accepts typed M002 budget, M030 bounded implication and M031 snapshot
 owner/epoch/cancel requests, checks the exact loaded registry, and compares native
 checked computation to Z3's two-phase result. No general equation execution,
 authority, raw SMT from users, network, training, or solver dependency in core.
+The host only supports version 1 of the three equations. For the selected ID,
+require exactly one current catalog row and exact UTF-8 formula bytes:
+
+- M002: `spent + proposed <= limit`
+- M030: `SAT(A) AND UNSAT(A AND NOT C)`
+- M031: `commit permitted iff token.owner=current_owner AND token.epoch=current_epoch AND not cancelled`
+
+A different version, ambiguous row or altered formula defers before any native,
+solver or cache operation. The M031 result is only a checked predicate, never
+permission to commit. A reviewed semantic version must change alongside the
+independently qualified implementations and catalog; do not treat a new digest
+alone as such a review.
+
 The single-threaded subprocess is reset for every query; timeout, unknown,
 inconsistent assumptions or disagreement defer. Cache is disabled by default.
 Opt-in bounded cache keys include registry, formula, source and scope digests,

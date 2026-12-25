@@ -13,7 +13,11 @@ def fence(e=1,k=False):return {"equation_id":"M031","version":1,"inputs":{"token
 def fixture(path):
     with closing(sqlite3.connect(path)) as conn, conn as c:
         c.execute("create table equations(equation_id text,version integer,formula text,source_id text)")
-        c.executemany("insert into equations values(?,1,?,?)",[(i,i+" bounded","synthetic") for i in ("M002","M030","M031")])
+        c.executemany("insert into equations values(?,1,?,?)",[
+            ("M002","spent + proposed <= limit","synthetic"),
+            ("M030","SAT(A) AND UNSAT(A AND NOT C)","synthetic"),
+            ("M031","commit permitted iff token.owner=current_owner AND token.epoch=current_epoch AND not cancelled","synthetic")
+        ])
         c.execute("create view current_equations as select * from equations")
 class Tests(unittest.TestCase):
     def setUp(self):
@@ -40,6 +44,32 @@ class Tests(unittest.TestCase):
         self.assertEqual(self.check(request((1<<63)-1,1,(1<<63)-1),"DEFER")["reason"],"native_invalid_or_overflow")
         with self.db.open("ab") as f:f.write(b"tamper")
         self.assertEqual(self.check(request(1,1,2),"DEFER")["reason"],"registry_digest_mismatch")
+    def test_formula_binding_before_execution_or_cache(self):
+        cases=(
+            ("opposite", "update equations set formula='spent + proposed > limit' where equation_id='M002'",1,"registry_formula_mismatch"),
+            ("future", "update equations set version=2 where equation_id='M002'",2,"equation_version_not_implemented"),
+            ("ambiguous", "insert into equations select * from equations where equation_id='M002'",1,"registry_ambiguous_equation"),
+            ("two_versions", "insert into equations select equation_id,2,formula,source_id from equations where equation_id='M002'",1,"registry_ambiguous_equation"),
+            ("placeholder", "update equations set formula='M002 bounded' where equation_id='M002'",1,"registry_formula_mismatch"),
+        )
+        for label,sql,version,reason in cases:
+            with self.subTest(label=label):
+                db=pathlib.Path(self.tmp.name)/label;fixture(db)
+                with closing(sqlite3.connect(db)) as conn, conn as c:c.execute(sql)
+                with VerifiedDispatcher(catalog=db,registry_sha=filehash(db),native=NATIVE,native_sha=filehash(NATIVE),solver=Z3,solver_sha=filehash(Z3),cache_capacity=4) as d:
+                    good=imply([],atom("x","ge",0))
+                    self.assertEqual(d.dispatch(good,**ctx())["status"],"VERIFIED_TRUE")
+                    self.assertTrue(d.dispatch(good,**ctx())["cache_hit"])
+                    req=request(1,1,2);req["version"]=version
+                    for n in (1,1,2):
+                        r=d.dispatch(req,**ctx(n))
+                        self.assertEqual(r["status"],"DEFER",r)
+                        self.assertEqual(r["reason"],reason,r)
+                        self.assertIsNone(r["native"]);self.assertIsNone(r["solver"])
+                        self.assertIsNone(r["cache_key"]);self.assertFalse(r["cache_hit"])
+                        self.assertFalse(r["action_authorized"])
+                        receipt=r.pop("receipt_sha");self.assertEqual(sha(jd(r)),receipt)
+                    self.assertTrue(d.dispatch(good,**ctx())["cache_hit"])
     def test_source_scope_and_invalid_operation(self):
         self.check(request(0,0,0),"VERIFIED_TRUE")
         self.assertFalse(self.d.dispatch(request(0,0,0),source_epoch=1,source_sha="c"*64,scope_sha="b"*64)["cache_hit"])

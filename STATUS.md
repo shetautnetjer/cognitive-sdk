@@ -39,3 +39,8 @@ tests/test_receipt_delta.cpp against the installed headers and static
 library also passed. See [wire and limitations](docs/receipt-delta.md).
 Recheck the PR commit in hosted CI and test with a separately built Ptah
 producer and harness before integration. No production rollout.
+
+
+## SDK-FORMULA-BINDING-01 · local integration candidate
+
+Separate candidate atop SDK #12 795cd056. Real Z3 4.13.3 and exact native worker reject five previous false-positive registry variants before either backend/cache. The actual anchored v1 catalog reproduced three supported positives cold and warm. Release and Clang sanitizer native CTest 5/5, installed SDK delta test passed. No public commit or action authority.
