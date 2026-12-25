@@ -48,6 +48,8 @@ class Tests(unittest.TestCase):
         cases=(
             ("opposite", "update equations set formula='spent + proposed > limit' where equation_id='M002'",1,"registry_formula_mismatch"),
             ("future", "update equations set version=2 where equation_id='M002'",2,"equation_version_not_implemented"),
+            ("stale_version", "update equations set version=2 where equation_id='M002'",1,"registry_version_not_current"),
+            ("non_integer_version", "update equations set version='1x' where equation_id='M002'",1,"registry_version_not_current"),
             ("ambiguous", "insert into equations select * from equations where equation_id='M002'",1,"registry_ambiguous_equation"),
             ("two_versions", "insert into equations select equation_id,2,formula,source_id from equations where equation_id='M002'",1,"registry_ambiguous_equation"),
             ("placeholder", "update equations set formula='M002 bounded' where equation_id='M002'",1,"registry_formula_mismatch"),
