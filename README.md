@@ -39,3 +39,11 @@ Use `adi-cog-checkpoint CURRENT REGISTRY --watch` with the usual ID, epoch, expe
 
 [PTAH-33 receipt mirror](docs/receipt-delta.md) stages ordered receipt
 changes against independently supplied scope, epoch and full-state pins.
+
+### Component receipts
+
+Use `adi::replay::ComponentMirror` from `adi/receipt_delta.hpp` only for
+an explicitly chosen PTAH-36 stream. The existing `ReceiptMirror` still
+requires PTAH-33. Start a fresh mirror and independently verify full state
+and coverage at a format change. Supply trusted scope, epoch and root on
+each call. A rejected delta leaves historical state only.
