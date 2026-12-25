@@ -63,6 +63,12 @@ int main() {
     reject(m, valid.substr(0, valid.size() - 1), 5, h5);
     reject(m, valid + '\0', 5, h5);
     reject(m, valid + "end\n", 5, h5);
+    // Simulate a well-formed replacement with a self-consistent forged root.
+    // The independently pinned target must still win, and retry must succeed.
+    const auto alternate = adi::Sha256::hash_hex("ptah33 Repo_1 5\nA " + b + "\nB " + b + "\n");
+    const auto forged = "ptah33 Repo_1 5 " + h1 + " " + alternate + " 3\n" +
+                        change + "put B " + b + "\n" + remove + "end\n";
+    reject(m, forged, 5, h5);
     m.apply(valid, "Repo_1", 5, h5);
     check(m.receipts().size() == 2 && !m.receipts().contains("z"));
     const auto next = "ptah33 Repo_1 6 " + h5 + " " + h6 + " ";
