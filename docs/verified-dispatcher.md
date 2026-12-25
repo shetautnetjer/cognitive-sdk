@@ -14,7 +14,8 @@ require exactly one current catalog row and exact UTF-8 formula bytes:
 
 A different version, ambiguous row or altered formula defers before any native,
 solver or cache operation. The M031 result is only a checked predicate, never
-permission to commit. A reviewed semantic version must change alongside the
+permission to commit. The equation identifier is matched with exact binary text equality, not
+SQLite's registry-defined case or trailing-space collation. A reviewed semantic version must change alongside the
 independently qualified implementations and catalog; do not treat a new digest
 alone as such a review.
 

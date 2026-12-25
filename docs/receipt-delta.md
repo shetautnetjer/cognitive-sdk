@@ -41,3 +41,10 @@ The wire carries only differences. The reader stages a copy and hashes the
 full result on every call, so the total CPU cost and temporary memory scale
 with the active set. Tests in tests/test_receipt_delta.cpp include fixed
 hashlib vectors, rollback, field corruption and framing controls.
+
+The staged map can temporarily hold up to the previous active set plus all
+new puts (at most 200,000 entries), even though the committed map is capped
+at 100,000. Budget and malformed-frame refusal preserve the last committed
+map. This does not promise recovery from allocator/OS exhaustion: the
+existing SHA provider formats its digest in a noexcept allocating function
+and process termination remains possible on allocation failure.

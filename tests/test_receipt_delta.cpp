@@ -79,5 +79,26 @@ int main() {
     reject(m, "ptah33 Repo_1 18446744073709551616" + tail, max_epoch, last);
     m.apply("ptah33 Repo_1 18446744073709551615" + tail, "Repo_1", max_epoch, last);
     check(m.root() == last);
+    // Independent hashlib fixture at the active-map and operation-count limit.
+    ReceiptMirror cap;
+    const std::string cap1="afc7873e1bf623382b1899e4db3d8877f999686bf9598df887c4b6538ce42963";
+    const std::string cap2="f1a04d5080f767c28648fbafe0f447c0ad3da47df3425434500e179bf206dde8";
+    reject(cap, std::string(256+134*100000+1,'x'), 1, cap1);
+    reject(cap, "ptah33 Repo_1 1 - " + cap1 + " 100001\nend\n", 1, cap1);
+    std::string big = "ptah33 Repo_1 1 - " + cap1 + " 100000\n";
+    for (unsigned i=0; i<100000; ++i) {
+        big += "put id" + std::to_string(1000000+i).substr(1) + " " + a + "\n";
+    }
+    big += "end\n";
+    cap.apply(big,"Repo_1",1,cap1);
+    check(cap.receipts().size()==100000 && cap.root()==cap1);
+    reject(cap,"ptah33 Repo_1 2 "+cap1+" "+b+" 1\nput id100000 "+a+"\nend\n",2,b);
+    cap.apply("ptah33 Repo_1 2 "+cap1+" "+cap2+" 2\ndrop id000000\nput id100000 "+a+"\nend\n",
+              "Repo_1",2,cap2);
+    check(cap.root()==cap2 && cap.receipts().size()==100000 && cap.receipts().contains("id100000"));
+    ReceiptMirror malformed;
+    reject(malformed,"ptah33 Repo_1 1 - "+h1+" 2\nput A "+a+"\ndrop A\nend\n",1,h1);
+    reject(malformed,"ptah33 Repo_1 1 - "+h1+" 1\nput bad-id "+a+"\nend\n",1,h1);
+    reject(malformed,"ptah33 Repo_1 1 - "+h1+" 1\nput A "+std::string(64,'G')+"\nend\n",1,h1);
     std::cout << "PTAH-33 canonical receipt replay and rejection controls passed\n";
 }

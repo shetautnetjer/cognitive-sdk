@@ -125,10 +125,11 @@ def read_row(path,expected,eq,version):
     if sha(raw)!=expected:raise Problem("registry_digest_mismatch")
     with closing(sqlite3.connect(":memory:")) as db:
         db.deserialize(raw);db.execute("PRAGMA trusted_schema=OFF");db.execute("PRAGMA query_only=ON")
-        rows=db.execute("SELECT version,formula,source_id FROM current_equations WHERE equation_id=? LIMIT 2",(eq,)).fetchall()
+        rows=db.execute("SELECT equation_id,version,formula,source_id FROM current_equations WHERE equation_id COLLATE BINARY=? LIMIT 2",(eq,)).fetchall()
     if len(rows)>1:raise Problem("registry_ambiguous_equation")
     if not rows:raise Problem("registry_version_not_current")
-    registered,formula,source_id=rows[0]
+    registered_id,registered,formula,source_id=rows[0]
+    if type(registered_id) is not str or registered_id!=eq:raise Problem("registry_version_not_current")
     if type(registered) is not int or registered!=version or type(formula) is not str or type(source_id) is not str:
         raise Problem("registry_version_not_current")
     return formula,source_id
