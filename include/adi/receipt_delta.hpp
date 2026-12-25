@@ -21,7 +21,7 @@ class ReceiptMirror {
     std::uint64_t epoch_{};
 
     static void require(bool ok) {
-        if (!ok) throw std::invalid_argument("invalid PTAH-33 receipt delta");
+        if (!ok) throw std::invalid_argument("invalid receipt delta");
     }
 
     static std::string_view take(std::string_view& input, char delimiter) {
@@ -62,10 +62,18 @@ public:
 
     void apply(const std::string& frame, const std::string& trusted_scope,
                std::uint64_t trusted_epoch, const std::string& trusted_root) {
+        apply_version(frame, trusted_scope, trusted_epoch, trusted_root, "ptah33");
+    }
+
+private:
+    friend class ComponentMirror;
+    void apply_version(const std::string& frame, const std::string& trusted_scope,
+                       std::uint64_t trusted_epoch, const std::string& trusted_root,
+                       std::string_view version) {
         // A put line at the maximum identifier length occupies 134 bytes.
         require(frame.size() <= 256 + 134 * limit);
         std::string_view rest{frame};
-        require(take(rest, ' ') == "ptah33");
+        require(take(rest, ' ') == version);
         std::string scope{take(rest, ' ')};
         require(identifier(scope) && scope == trusted_scope &&
                 (scope_.empty() || scope == scope_));
@@ -98,7 +106,7 @@ public:
         require(rest == "end\n" && staged.size() <= limit);
 
         Sha256 hash;
-        hash.update("ptah33 ");
+        hash.update(std::string(version) + " ");
         hash.update(scope);
         hash.update(" ");
         hash.update(epoch);
@@ -119,4 +127,17 @@ public:
     }
 };
 
+// Explicit PTAH-36 client. Never infer a protocol from an untrusted frame.
+// Start a new independently pinned stream when migrating from ReceiptMirror.
+class ComponentMirror {
+public:
+    [[nodiscard]] const auto& receipts() const noexcept { return state_.receipts(); }
+    [[nodiscard]] std::string root() const { return state_.root(); }
+    void apply(const std::string& frame, const std::string& trusted_scope,
+               std::uint64_t trusted_epoch, const std::string& trusted_root) {
+        state_.apply_version(frame, trusted_scope, trusted_epoch, trusted_root, "ptah36");
+    }
+private:
+    ReceiptMirror state_;
+};
 } // namespace adi::replay

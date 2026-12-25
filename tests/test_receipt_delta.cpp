@@ -17,7 +17,8 @@ void check(bool ok) {
     if (!ok) throw std::runtime_error("unexpected receipt state");
 }
 
-void reject(ReceiptMirror& mirror, const std::string& wire, std::uint64_t epoch,
+template<class Mirror>
+void reject(Mirror& mirror, const std::string& wire, std::uint64_t epoch,
             const std::string& root, const std::string& scope = "Repo_1") {
     const auto prior = mirror.receipts();
     const auto previous = mirror.root();
@@ -35,6 +36,21 @@ int main() {
     ReceiptMirror m;
     check(m.root() == "-" && m.receipts().empty());
     const auto initial = "ptah33 Repo_1 1 - " + h1 + " 2\nput A " + a + "\nput z " + b + "\nend\n";
+    // Independent hashlib roots over the same table with a different wire tag.
+    adi::replay::ComponentMirror component;
+    const std::string c1 = "447afb485e9ccc44256d3c1216628044125775ce316a62cfafa46e439504d9f6";
+    const std::string c2 = "079f607a397095f0d91507697385bfe1fadc5d467be775182687183f7ee7c95c";
+    const auto first = "ptah36 Repo_1 1 - " + c1 + " 2\nput A " + a + "\nput z " + b + "\nend\n";
+    const auto second = "ptah36 Repo_1 2 " + c1 + " " + c2 + " 1\ndrop z\nend\n";
+    reject(m, first, 1, c1);
+    reject(component, initial, 1, h1);
+    reject(component, first, 1, h1);
+    component.apply(first, "Repo_1", 1, c1);
+    reject(component, second + "x", 2, c2);
+    reject(component, second, 2, b);
+    component.apply(second, "Repo_1", 2, c2);
+    check(component.receipts().size() == 1 && component.root() == c2);
+    reject(component, second, 2, c2);
     reject(m, initial, 1, b);
     reject(m, initial, 2, h1);
     reject(m, initial, 1, h1, "Other");
