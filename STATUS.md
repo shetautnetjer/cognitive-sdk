@@ -2,6 +2,12 @@
 
 Owner: Aya (implementation); acceptance: Khamani. This is a dated source-and-CI snapshot, not a release or deployment.
 
+## Foundation status: freshness CI pilot · 2026-12-27 UTC
+
+- Purpose: Extend the existing read-only Foundation records check to classify the exact base-to-synthetic-merge tree delta; require a new or revised structured STATUS entry on substantive changes, with no PR-description bypass. Keep ordinary root-document edits and status-only updates nonrecursive; docs/ instructions and other unknown paths are substantive. Existing runtime, SDK ABI, native checks, required gate names, license and permissions remain unchanged.
+- Evidence: In an isolated local prototype, 43 real temporary Git cases passed, including positive and negative record, meaningful delta, rename, stale merge, conflict, source-pin pair and push observations. Reproduction: `python3 -I scripts/test_foundation_freshness.py`. The revised candidate uses one canonical isolated Python checker and adds fenced Markdown, comment, nested-heading and docs/release-instruction controls; revised candidate local execution was interrupted by cloud loss, so fresh hosted fixture and native jobs must verify exact head/base. Independent review must assess changes to the checker/workflow itself. A structural status delta does not certify its truth, scientific results or readiness for release.
+- Next action: Await independent reviewer evaluation of this exact review-only PR and current-head required CI before a separate protected promotion decision. Keep existing held work and unrelated PRs untouched. No new remote workers or paid reviews; a green gate cannot approve or merge its own candidate.
+
 ## Latest verified core promotion
 
 - [PR #17](https://github.com/shetautnetjer/cognitive-sdk/pull/17) moved PTAH-37 component receipt replay into main at [`ad8b5dfaf91cf4e6c9c03273f8386a75371c76e0`](https://github.com/shetautnetjer/cognitive-sdk/commit/ad8b5dfaf91cf4e6c9c03273f8386a75371c76e0) on December 25. At reconciliation, edge `29089249645e3e509532204bbd1a8c6011b2cc34` was the same tree, one merge commit behind.
