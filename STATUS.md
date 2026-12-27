@@ -1,3 +1,15 @@
+# Current status · 2026-12-27 UTC
+
+Owner: Aya (implementation); acceptance: Khamani. This is a dated source-and-CI snapshot, not a release or deployment.
+
+## Latest verified core promotion
+
+- [PR #17](https://github.com/shetautnetjer/cognitive-sdk/pull/17) moved PTAH-37 component receipt replay into main at [`ad8b5dfaf91cf4e6c9c03273f8386a75371c76e0`](https://github.com/shetautnetjer/cognitive-sdk/commit/ad8b5dfaf91cf4e6c9c03273f8386a75371c76e0) on December 25. At reconciliation, edge `29089249645e3e509532204bbd1a8c6011b2cc34` was the same tree, one merge commit behind.
+- Exact-main hosted evidence: [Foundation](https://github.com/shetautnetjer/cognitive-sdk/actions/runs/51758563935), [PTAH regression](https://github.com/shetautnetjer/cognitive-sdk/actions/runs/51758563975), and [Verification adapter](https://github.com/shetautnetjer/cognitive-sdk/actions/runs/51758563955) finished with **7/7 jobs successful**. Coverage includes the nonempty project records, native CMake/CTest, GCC Release and Clang Debug with sanitizers, installed legacy CLI regression, and typed C++/Z3 dispatch.
+- The SDK owns reusable C++20 computation, typed equation semantics and receipt consumption; standalone Ptah owns independent evidence/revision verification. Explicit `ComponentMirror` accepts PTAH-36, while existing `ReceiptMirror` requires PTAH-33. Both depend on independently supplied trusted scope, epoch and root; a rejected frame preserves historical state only. At a protocol change start fresh and verify full state and coverage. Keep separate install prefixes; passing receipt checks do not establish truth, action authority or production deployment.
+
+Next: maintain fresh exact-revision CI, independent review, compatibility and full-coverage controls. No runtime/configuration or release change is established here. Older candidate-era entries below are historical evidence, not the current merge queue.
+
 # CI pilot · 2026-12-22
 
 Owner: Aya (implementation). Reviewer: Khamani.
