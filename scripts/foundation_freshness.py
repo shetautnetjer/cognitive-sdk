@@ -94,23 +94,47 @@ def classify(paths, *, allow_pins):
     exempt = set(ROOT_DOCS)
     if allow_pins:
         exempt.update((SITE_SNAPSHOT, SITE_WORKER))
-    # General documentation only. Research/finding changes (even Markdown),
-    # source code, tests, workflows and unknown paths default to substantive.
-    return {path for path in paths if path not in exempt and not
-            (path.startswith("docs/") and path.lower().endswith((".md", ".rst", ".txt")))}
+    # Only explicitly named root document records are exempt. docs/ may
+    # contain release/build/API instructions, so classify those, research
+    # reports, code, tests, workflows and unknown paths as substantive.
+    return paths - exempt
+
+def visible_markdown_lines(text):
+    """Conservative top-level Markdown view; ignore fenced code and comments."""
+    fence = None
+    comment = False
+    for line in text.splitlines():
+        if fence:
+            end = re.fullmatch(r" {0,3}(" + re.escape(fence[0]) + r"{"
+                               + str(len(fence)) + r",})[ \t]*", line)
+            if end:
+                fence = None
+            continue
+        if comment:
+            if "-->" in line:
+                comment = False
+            continue
+        opening = re.match(r"^ {0,3}(`{3,}|~{3,})(.*)$", line)
+        if opening and not (opening[1][0] == "`" and "`" in opening[2]):
+            fence = opening[1]
+            continue
+        if "<!--" in line:
+            if "-->" not in line.split("<!--",1)[1]:
+                comment = True
+            continue
+        yield line
 
 def status_entries(raw):
     # A concise, machine-findable current section, not a duplicate journal.
     # Compare normalized content with the base so a reintroduced same section,
     # mode-only change, empty field or whitespace edit cannot satisfy the gate.
-    text = raw.decode("utf-8", errors="strict")
-    sections = re.split(r"(?m)(?=^## )", text)
+    text = "\n".join(visible_markdown_lines(raw.decode("utf-8", errors="strict")))
+    sections = re.split(r"(?m)(?=^#{1,6}[ \t])", text)
     entries = set()
     for section in sections:
         lines = section.splitlines()
         if not lines or not re.fullmatch(r"## Foundation status: .+", lines[0]):
             continue
-        title = " ".join(lines[0].split())
         fields = {}
         invalid = False
         for line in lines[1:]:
